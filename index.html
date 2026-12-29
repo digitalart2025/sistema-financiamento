@@ -7,39 +7,58 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0f172a;color:#e5e7eb}
 header{padding:16px;background:#111827;border-bottom:2px solid #d4af37}
-h1{margin:0;font-size:22px}h2{font-size:17px;margin:0 0 10px}
+h1{margin:0;font-size:22px}h2{font-size:17px;margin:0}h3{font-size:15px;margin:14px 0 8px}
 main{max-width:980px;margin:auto;padding:12px;display:grid;gap:12px}
 .card{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:14px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 label{font-size:13px;color:#cbd5e1;display:grid;gap:4px}
-input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #4b5563;background:#111827;color:#fff}
-button{padding:9px 12px;border:0;border-radius:8px;background:#d4af37;color:#111;font-weight:700;cursor:pointer;min-height:40px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #4b5563;background:#111827;color:#fff;min-height:42px}
+button{padding:9px 12px;border:0;border-radius:8px;background:#d4af37;color:#111;font-weight:700;cursor:pointer;min-height:42px;line-height:1}
 button.sec{background:#374151;color:#fff}button.danger{background:#991b1b;color:#fff}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #374151;text-align:right}th:first-child,td:first-child{text-align:left}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row button{flex:0 1 auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;border-bottom:1px solid #374151;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 .badge{padding:2px 7px;border-radius:99px;font-size:12px;font-weight:700}
 .paga{background:#14532d;color:#bbf7d0}.pendente{background:#713f12;color:#fde68a}.atrasada{background:#7f1d1d;color:#fecaca}
 .big{font-size:28px;font-weight:800;color:#facc15}.muted{color:#9ca3af;font-size:13px}
+.dash{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#111827;border:1px solid #374151;border-radius:10px;padding:10px;min-width:0}
+.stat small{display:block;color:#9ca3af;font-size:12px;margin-bottom:4px}
+.stat b{font-size:17px;overflow-wrap:anywhere}
+.stat span{display:block;color:#9ca3af;font-size:12px;margin-top:2px}
+.ok b{color:#86efac}.warn b{color:#fde68a}.bad{border-color:#991b1b}.bad b{color:#fca5a5}.gold b{color:#facc15}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:#374151;margin:10px 0 6px}
+.bar i{display:block;height:100%}.bar .bp{background:#22c55e}.bar .bpe{background:#eab308}.bar .ba{background:#ef4444}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#cbd5e1}
 .item{border:1px solid #374151;border-radius:10px;padding:10px;margin:8px 0}
-@media(max-width:600px){table{font-size:12px}th,td{padding:5px}}
+.empty{border:1px dashed #4b5563;border-radius:10px;padding:14px;color:#cbd5e1}
+@media(max-width:700px){.dash{grid-template-columns:repeat(2,1fr)}.stat b{font-size:15px}table{font-size:12px}th,td{padding:5px}.row button{flex:1 1 140px}}
 </style>
 </head>
 <body>
 <header><h1>Sistema de Financiamento</h1><div class="muted">PRICE e SAC, veículos, clientes, parcelas e relatório</div></header>
 <main>
+<section class="card"><div class="head"><h2>Dashboard</h2><button class="sec" id="goReport">Ver relatório completo</button></div>
+<div id="dashEmpty" class="empty" hidden>Salve a primeira simulação com nome do cliente e data da primeira parcela para preencher o dashboard.</div>
+<div class="dash" id="dashboard"></div>
+<div class="bar" id="dashBar"></div><div class="legend" id="dashLegend"></div>
+<p class="muted" id="dashMsg"></p></section>
+
 <section class="card"><h2>Configuração</h2><p class="muted" id="setupMsg">Confira o arquivo config.js com a Project URL e a chave anon do Supabase.</p></section>
 <section class="card"><h2>Entrar</h2>
 <div class="grid"><label>E-mail<input id="email" type="email" autocomplete="email"></label><label>Senha<input id="password" type="password" autocomplete="current-password"></label></div>
 <div class="row" style="margin-top:10px"><button id="loginBtn">Entrar</button><button class="sec" id="logoutBtn">Sair</button><span class="muted" id="userMsg"></span></div></section>
 
-<section class="card"><h2>Cadastro do veículo</h2>
+<section class="card"><div class="head"><h2>Cadastro do veículo</h2><button id="newVehicleTop">Cadastrar novo veículo</button></div>
 <div class="grid">
 <label>Marca<input id="vBrand"></label><label>Modelo<input id="vModel"></label><label>Versão<input id="vVersion"></label>
 <label>Ano fabricação<input id="vYearMake" type="number"></label><label>Ano modelo<input id="vYearModel" type="number"></label>
 <label>Placa<input id="vPlate"></label><label>Cor<input id="vColor"></label><label>Quilometragem<input id="vMileage" type="number"></label>
 <label>Combustível<input id="vFuel"></label><label>Câmbio<input id="vGearbox"></label>
 <label>Valor<input id="vPrice" type="number" step="0.01"></label><label>Observações<input id="vNotes"></label></div>
-<div class="row" style="margin-top:10px"><button id="saveVehicle">Salvar veículo</button></div><div id="vehicles"></div></section>
+<div class="row" style="margin-top:10px"><button id="saveVehicle">Salvar veículo</button><span class="muted" id="vehicleMsg"></span></div>
+<div id="vehicles"></div>
+<div class="row" style="margin-top:10px"><button id="newVehicleBottom">Cadastrar novo veículo</button></div></section>
 
 <section class="card"><h2>Financiamento</h2>
 <div class="grid">
@@ -50,17 +69,23 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 <label>Taxa ao mês %<input id="rate" type="number" step="0.01" value="1.49"></label>
 <label>Parcelas<input id="months" type="number" value="48"></label>
 <label>Sistema<select id="system"><option>PRICE</option><option>SAC</option></select></label>
-<label>Primeira parcela<input id="firstDue" type="date"></label>
-<label>Extra mensal<input id="extra" type="number" step="0.01" value="0"></label></div>
+<label>Primeira parcela<input id="firstDue" type="date"></label></div>
+<h3>Amortização antecipada</h3>
+<div class="grid">
+<label>Extra mensal<input id="extra" type="number" step="0.01" value="0"></label>
+<label>Aporte único<input id="lump" type="number" step="0.01" value="0"></label>
+<label>No mês<input id="lumpMonth" type="number" value="1" min="1"></label>
+<label>Objetivo<select id="extraMode"><option value="term">Reduzir prazo</option><option value="payment">Reduzir parcela</option></select></label></div>
+<p class="muted" id="extraMsg"></p>
 <div class="row" style="margin-top:10px"><button id="calcBtn">Calcular</button><button id="saveSim">Salvar financiamento</button><button class="sec" id="downloadBtn">Baixar planilha</button></div>
 <p>Parcela <span class="big" id="installmentValue">R$ 0,00</span></p><p class="muted" id="summary"></p><div id="statusSummary" class="row"></div>
 <div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Vencimento</th><th>Parcela</th><th>Juros</th><th>Amortização</th><th>Saldo</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 
-<section class="card"><h2>Relatório</h2>
+<section class="card" id="report"><h2>Relatório</h2>
 <div class="grid"><label>Buscar cliente ou veículo<input id="search"></label>
 <label>Filtro<select id="filter"><option value="all">Todos</option><option value="late">Em atraso</option><option value="ok">Em dia</option><option value="paid">Quitados</option></select></label></div>
-<p id="reportTotals" class="muted"></p>
-<div class="row"><button class="sec" id="copyReport">Copiar resumo</button><button class="sec" id="downloadReport">Baixar relatório</button></div>
+<p id="reportTotals" class="muted"></p><div id="reportExtra"></div>
+<div class="row"><button class="sec" id="copyReport">Copiar resumo para WhatsApp</button><button class="sec" id="downloadReport">Baixar relatório em planilha</button></div>
 <div id="simulations"></div></section>
 </main>
 <script src="config.js"></script>
@@ -69,114 +94,166 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 const $=id=>document.getElementById(id);
 const money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDue=d=>d?d.split("-").reverse().join("/"):"sem data";
 let sb=null,user=null,vehicles=[],simulations=[],payments=[],currentRows=[],currentSimId=null,editingVehicleId=null;
-function init(){
- const cfg=window.SUPABASE_CONFIG||{};
+function init(){const cfg=window.SUPABASE_CONFIG||{};
  if(!cfg.url||!cfg.anonKey){$("setupMsg").textContent="Falta preencher config.js com Project URL e chave anon. Veja o LEIA-ME.md.";return;}
  sb=window.supabase.createClient(cfg.url,cfg.anonKey);
  $("setupMsg").textContent="Supabase configurado. Faça login para carregar seus dados.";
- sb.auth.getSession().then(async({data})=>{user=data.session?.user||null;await refresh();});
-}
-async function refresh(){
- $("userMsg").textContent=user?("Conectado: "+user.email):"Não conectado.";
+ sb.auth.getSession().then(async({data})=>{user=data.session?.user||null;await refresh();});}
+async function refresh(){$("userMsg").textContent=user?("Conectado: "+user.email):"Não conectado.";
  if(!sb||!user){vehicles=[];simulations=[];payments=[];renderAll();return;}
  const[v,s,p]=await Promise.all([sb.from("vehicles").select("*").order("created_at",{ascending:false}),sb.from("simulations").select("*").order("created_at",{ascending:false}),sb.from("installment_payments").select("*")]);
  if(v.error||s.error||p.error){alert((v.error||s.error||p.error).message);return;}
- vehicles=v.data;simulations=s.data;payments=p.data;renderAll();
-}
+ vehicles=v.data;simulations=s.data;payments=p.data;renderAll();}
 $("loginBtn").onclick=async()=>{if(!sb)return alert("Preencha o config.js primeiro.");
  const{data,error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
  if(error)return alert(error.message);user=data.user;await refresh();};
 $("logoutBtn").onclick=async()=>{if(sb)await sb.auth.signOut();user=null;await refresh();};
+$("goReport").onclick=()=>$("report").scrollIntoView({behavior:"smooth"});
 function vehicleName(v){return v?[v.brand,v.model,v.version].filter(Boolean).join(" "):"";}
-function renderVehicles(){
+function renderVehicles(){const sel=$("vehicleSelect").value;
  $("vehicleSelect").innerHTML='<option value="">Sem veículo</option>'+vehicles.map(v=>`<option value="${v.id}">${esc(vehicleName(v))} - ${money(v.price)}</option>`).join("");
- $("vehicles").innerHTML=vehicles.map(v=>`<div class="item"><b>${esc(vehicleName(v))}</b> ${esc(v.plate)}<br><span class="muted">${money(v.price)} ${esc(v.color)} ${v.mileage||""} km</span><div class="row"><button class="sec" onclick="selectVehicle('${v.id}')">Usar</button><button class="sec" onclick="editVehicle('${v.id}')">Editar</button><button class="danger" onclick="deleteVehicle('${v.id}')">Excluir</button></div></div>`).join("")||'<p class="muted">Nenhum veículo cadastrado.</p>';
-}
+ $("vehicleSelect").value=sel;
+ $("vehicles").innerHTML=vehicles.map(v=>`<div class="item"><b>${esc(vehicleName(v))}</b> ${esc(v.plate)}<br><span class="muted">${money(v.price)} ${esc(v.color)} ${v.mileage||""} km</span><div class="row"><button class="sec" onclick="selectVehicle('${v.id}')">Usar</button><button class="sec" onclick="editVehicle('${v.id}')">Editar</button><button class="danger" onclick="deleteVehicle('${v.id}')">Excluir</button></div></div>`).join("")||'<p class="muted">Nenhum veículo cadastrado.</p>';}
 window.selectVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;$("vehicleSelect").value=id;$("assetValue").value=v.price;calculate();};
-window.editVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;editingVehicleId=id;
+function clearVehicleForm(){editingVehicleId=null;["vBrand","vModel","vVersion","vYearMake","vYearModel","vPlate","vColor","vMileage","vFuel","vGearbox","vPrice","vNotes"].forEach(id=>$(id).value="");
+ $("vehicleMsg").textContent="Formulário em branco. Preencha o novo veículo e clique em Salvar veículo.";$("vBrand").focus();$("vBrand").scrollIntoView({behavior:"smooth",block:"center"});}
+$("newVehicleTop").onclick=clearVehicleForm;$("newVehicleBottom").onclick=clearVehicleForm;
+window.editVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;editingVehicleId=id;$("vehicleMsg").textContent="Editando veículo. Para cadastrar outro, clique em Cadastrar novo veículo.";
  $("vBrand").value=v.brand;$("vModel").value=v.model;$("vVersion").value=v.version;$("vYearMake").value=v.year_make||"";$("vYearModel").value=v.year_model||"";
  $("vPlate").value=v.plate;$("vColor").value=v.color;$("vMileage").value=v.mileage||"";$("vFuel").value=v.fuel;$("vGearbox").value=v.gearbox;$("vPrice").value=v.price;$("vNotes").value=v.notes;};
 window.deleteVehicle=async id=>{if(!confirm("Excluir este veículo?"))return;const{error}=await sb.from("vehicles").delete().eq("id",id);if(error)alert(error.message);await refresh();};
 $("saveVehicle").onclick=async()=>{if(!user)return alert("Faça login primeiro.");
  const payload={brand:$("vBrand").value,model:$("vModel").value,version:$("vVersion").value,year_make:Number($("vYearMake").value)||null,year_model:Number($("vYearModel").value)||null,plate:$("vPlate").value,color:$("vColor").value,mileage:Number($("vMileage").value)||null,fuel:$("vFuel").value,gearbox:$("vGearbox").value,price:Number($("vPrice").value)||0,notes:$("vNotes").value};
- const q=editingVehicleId?sb.from("vehicles").update(payload).eq("id",editingVehicleId):sb.from("vehicles").insert(payload);
- const{error}=await q;if(error)return alert(error.message);editingVehicleId=null;await refresh();};
-function buildRows(sim){
+ const q=editingVehicleId?sb.from("vehicles").update(payload).eq("id",editingVehicleId).select().single():sb.from("vehicles").insert(payload).select().single();
+ const{data,error}=await q;if(error)return alert(error.message);editingVehicleId=null;await refresh();if(data)selectVehicle(data.id);$("vehicleMsg").textContent="Veículo salvo e selecionado no financiamento.";};
+function buildRows(sim,opts={}){
  const principal=Math.max(0,Number(sim.asset_value)-Number(sim.down_payment));
- const rate=Number(sim.rate_monthly)/100,months=Math.max(1,Number(sim.months)),extra=Number(sim.extra_monthly)||0;
+ const rate=Number(sim.rate_monthly)/100,months=Math.max(1,Number(sim.months));
+ const extra=opts.extra!==undefined?opts.extra:(Number(sim.extra_monthly)||0);
+ const lump=opts.lump||0,lumpMonth=opts.lumpMonth||1,mode=opts.mode||"term";
  let balance=principal,rows=[],totalInterest=0;
- const pricePayment=rate>0?principal*rate/(1-Math.pow(1+rate,-months)):principal/months;
+ let pricePayment=rate>0?principal*rate/(1-Math.pow(1+rate,-months)):principal/months;
+ let sacAmort=principal/months;
  for(let i=1;i<=months&&balance>0.005;i++){
   const interest=balance*rate;
-  let amort=sim.system==="SAC"?principal/months:pricePayment-interest;
-  amort=Math.min(balance,amort+extra);
+  let amort=sim.system==="SAC"?sacAmort:pricePayment-interest;
+  let add=extra+(i===lumpMonth?lump:0);
+  amort=Math.min(balance,amort+add);
   const payment=amort+interest;balance=Math.max(0,balance-amort);totalInterest+=interest;
   let due="";if(sim.first_due){const d=new Date(sim.first_due+"T12:00:00");d.setMonth(d.getMonth()+i-1);due=d.toISOString().slice(0,10);}
   rows.push({n:i,due,payment,interest,amort,balance});
+  if(mode==="payment"&&add>0&&balance>0){const rem=months-i;if(rem>0){pricePayment=rate>0?balance*rate/(1-Math.pow(1+rate,-rem)):balance/rem;sacAmort=balance/rem;}}
  }
- return{rows,totalInterest,principal};
-}
+ return{rows,totalInterest,principal};}
 function paidSet(simId){return new Set(payments.filter(p=>p.simulation_id===simId).map(p=>p.month_number));}
-function statusOf(row,paid){if(paid.has(row.n))return"paga";if(row.due&&row.due<new Date().toISOString().slice(0,10))return"atrasada";return"pendente";}
+function statusOf(row,paid){if(paid.has(row.n))return"paga";if(row.due&&row.due<today())return"atrasada";return"pendente";}
 function currentSim(){return{id:currentSimId,client_name:$("clientName").value,vehicle_id:$("vehicleSelect").value||null,asset_value:Number($("assetValue").value)||0,down_payment:Number($("downPayment").value)||0,rate_monthly:Number($("rate").value)||0,months:Number($("months").value)||1,system:$("system").value,first_due:$("firstDue").value||null,extra_monthly:Number($("extra").value)||0};}
-function calculate(){
- const sim=currentSim(),built=buildRows(sim);currentRows=built.rows;
+function calculate(){const sim=currentSim();
+ const opts={extra:Number($("extra").value)||0,lump:Number($("lump").value)||0,lumpMonth:Math.max(1,Number($("lumpMonth").value)||1),mode:$("extraMode").value};
+ const built=buildRows(sim,opts);currentRows=built.rows;
+ const base=buildRows(sim,{extra:0,lump:0});
+ const saved=base.totalInterest-built.totalInterest,monthsSaved=base.rows.length-built.rows.length;
+ $("extraMsg").textContent=(opts.extra>0||opts.lump>0)?`Com a amortização antecipada você economiza ${money(Math.max(0,saved))} de juros${monthsSaved>0?" e quita "+monthsSaved+(monthsSaved===1?" mês":" meses")+" antes":""}. O extra mensal fica salvo. O aporte único é simulação da tela.`:"Informe extra mensal ou aporte único para ver a economia de juros.";
  const paid=paidSet(sim.id);
  $("installmentValue").textContent=money(currentRows[0]?.payment);
  $("summary").textContent=`Financiado ${money(built.principal)} em ${currentRows.length} parcelas. Juros ${money(built.totalInterest)}. Custo total ${money(Number(sim.down_payment)+currentRows.reduce((a,r)=>a+r.payment,0))}.`;
  const counts={paga:0,pendente:0,atrasada:0};
  $("rows").innerHTML=currentRows.map(r=>{const st=statusOf(r,paid);counts[st]++;
   const days=st==="atrasada"?Math.floor((Date.now()-new Date(r.due+"T12:00:00"))/86400000):0;
-  return`<tr><td>${r.n}</td><td>${r.due?r.due.split("-").reverse().join("/"):""}</td><td>${money(r.payment)}</td><td>${money(r.interest)}</td><td>${money(r.amort)}</td><td>${money(r.balance)}</td><td><span class="badge ${st}">${st}${days?" "+days+"d":""}</span></td><td><button class="sec" onclick="togglePaid(${r.n})">${st==="paga"?"Desfazer":"Marcar paga"}</button></td></tr>`;}).join("");
- $("statusSummary").innerHTML=`<span class="badge paga">${counts.paga} pagas</span><span class="badge pendente">${counts.pendente} pendentes</span><span class="badge atrasada">${counts.atrasada} atrasadas</span>`;
-}
+  return`<tr><td>${r.n}</td><td>${fmtDue(r.due)}</td><td>${money(r.payment)}</td><td>${money(r.interest)}</td><td>${money(r.amort)}</td><td>${money(r.balance)}</td><td><span class="badge ${st}">${st}${days?" "+days+"d":""}</span></td><td><button class="sec" onclick="togglePaid(${r.n})">${st==="paga"?"Desfazer":"Marcar paga"}</button></td></tr>`;}).join("");
+ $("statusSummary").innerHTML=`<span class="badge paga">${counts.paga} pagas</span><span class="badge pendente">${counts.pendente} pendentes</span><span class="badge atrasada">${counts.atrasada} atrasadas</span>`;}
 $("calcBtn").onclick=calculate;
-["clientName","assetValue","downPayment","rate","months","system","firstDue","extra"].forEach(id=>$(id).addEventListener("input",calculate));
+["clientName","assetValue","downPayment","rate","months","system","firstDue","extra","lump","lumpMonth","extraMode"].forEach(id=>$(id).addEventListener("input",calculate));
 window.togglePaid=async n=>{if(!user)return alert("Faça login primeiro.");
  if(!currentSimId)return alert("Salve o financiamento primeiro, depois marque as parcelas.");
  const exists=payments.some(p=>p.simulation_id===currentSimId&&p.month_number===n);
  const q=exists?sb.from("installment_payments").delete().eq("simulation_id",currentSimId).eq("month_number",n):sb.from("installment_payments").insert({simulation_id:currentSimId,month_number:n});
- const{error}=await q;if(error)return alert(error.message);await refresh();calculate();};
+ const{error}=await q;if(error)return alert(error.message);await refresh();};
 $("saveSim").onclick=async()=>{if(!user)return alert("Faça login primeiro.");
  const sim=currentSim();delete sim.id;
  const q=currentSimId?sb.from("simulations").update(sim).eq("id",currentSimId).select().single():sb.from("simulations").insert(sim).select().single();
- const{data,error}=await q;if(error)return alert(error.message);currentSimId=data.id;await refresh();calculate();alert("Financiamento salvo.");};
+ const{data,error}=await q;if(error)return alert(error.message);currentSimId=data.id;await refresh();alert("Financiamento salvo.");};
 window.openSim=id=>{const s=simulations.find(x=>x.id===id);if(!s)return;currentSimId=id;
  $("clientName").value=s.client_name;$("vehicleSelect").value=s.vehicle_id||"";$("assetValue").value=s.asset_value;$("downPayment").value=s.down_payment;
- $("rate").value=s.rate_monthly;$("months").value=s.months;$("system").value=s.system;$("firstDue").value=s.first_due||"";$("extra").value=s.extra_monthly;
+ $("rate").value=s.rate_monthly;$("months").value=s.months;$("system").value=s.system;$("firstDue").value=s.first_due||"";$("extra").value=s.extra_monthly;$("lump").value=0;
  calculate();window.scrollTo({top:0,behavior:"smooth"});};
-window.deleteSim=async id=>{if(!confirm("Excluir este financiamento?"))return;const{error}=await sb.from("simulations").delete().eq("id",id);if(error)alert(error.message);if(currentSimId===id)currentSimId=null;await refresh();calculate();};
-function reportData(){
- const term=$("search").value.toLowerCase(),filter=$("filter").value;
- return simulations.map(s=>{const built=buildRows(s),paid=paidSet(s.id);
-  const rows=built.rows.map(r=>({...r,status:statusOf(r,paid)}));
-  const late=rows.filter(r=>r.status==="atrasada"),done=rows.filter(r=>r.status==="paga");
-  const vehicle=vehicles.find(v=>v.id===s.vehicle_id);
-  return{s,rows,late,done,vehicle,received:done.reduce((a,r)=>a+r.payment,0),receivable:rows.filter(r=>r.status!=="paga").reduce((a,r)=>a+r.payment,0),lateValue:late.reduce((a,r)=>a+r.payment,0)};
- }).filter(x=>{const text=(x.s.client_name+" "+vehicleName(x.vehicle)).toLowerCase();
+window.deleteSim=async id=>{if(!confirm("Excluir este financiamento?"))return;const{error}=await sb.from("simulations").delete().eq("id",id);if(error)alert(error.message);if(currentSimId===id)currentSimId=null;await refresh();};
+function simData(s){const built=buildRows(s),paid=paidSet(s.id);
+ const rows=built.rows.map(r=>({...r,status:statusOf(r,paid)}));
+ const late=rows.filter(r=>r.status==="atrasada"),done=rows.filter(r=>r.status==="paga"),pending=rows.filter(r=>r.status==="pendente");
+ const vehicle=vehicles.find(v=>v.id===s.vehicle_id);
+ const open=rows.filter(r=>r.status!=="paga"&&r.due).sort((a,b)=>a.due.localeCompare(b.due));
+ return{s,built,rows,late,done,pending,vehicle,next:open[0]||null,
+  received:done.reduce((a,r)=>a+r.payment,0),receivable:rows.filter(r=>r.status!=="paga").reduce((a,r)=>a+r.payment,0),
+  lateValue:late.reduce((a,r)=>a+r.payment,0),pendingValue:pending.reduce((a,r)=>a+r.payment,0)};}
+function reportData(){const term=$("search").value.toLowerCase(),filter=$("filter").value;
+ return simulations.map(simData).filter(x=>{const text=(x.s.client_name+" "+vehicleName(x.vehicle)).toLowerCase();
   if(term&&!text.includes(term))return false;
   if(filter==="late")return x.late.length>0;
   if(filter==="paid")return x.rows.length&&x.done.length===x.rows.length;
   if(filter==="ok")return x.late.length===0&&x.done.length<x.rows.length;
-  return true;});
-}
-function renderReport(){
- const data=reportData();
- const received=data.reduce((a,x)=>a+x.received,0),receivable=data.reduce((a,x)=>a+x.receivable,0),late=data.reduce((a,x)=>a+x.lateValue,0);
- $("reportTotals").textContent=`Recebido ${money(received)}. A receber ${money(receivable)}. Em atraso ${money(late)}. Financiamentos ${data.length}.`;
- $("simulations").innerHTML=data.map(x=>`<div class="item"><b>${esc(x.s.client_name||"Sem cliente")}</b> ${esc(vehicleName(x.vehicle))}<br><span class="muted">${x.s.system} ${x.rows.length} parcelas. ${x.done.length} pagas, ${x.late.length} atrasadas. Recebido ${money(x.received)}. A receber ${money(x.receivable)}.</span><div class="row"><button class="sec" onclick="openSim('${x.s.id}')">Abrir</button><button class="danger" onclick="deleteSim('${x.s.id}')">Excluir</button></div></div>`).join("")||'<p class="muted">Nenhum financiamento salvo. Salve o primeiro para preencher o relatório.</p>';
-}
+  return true;});}
+function totals(data){return{
+ received:data.reduce((a,x)=>a+x.received,0),receivable:data.reduce((a,x)=>a+x.receivable,0),
+ late:data.reduce((a,x)=>a+x.lateValue,0),lateCount:data.reduce((a,x)=>a+x.late.length,0),
+ pending:data.reduce((a,x)=>a+x.pendingValue,0),pendingCount:data.reduce((a,x)=>a+x.pending.length,0),
+ financed:data.reduce((a,x)=>a+x.built.principal,0),interest:data.reduce((a,x)=>a+x.built.totalInterest,0)};}
+function renderDashboard(){const data=simulations.map(simData),t=totals(data);
+ const lateClients=new Map();
+ data.forEach(x=>{if(x.late.length){const key=(x.s.client_name||"Sem cliente").trim();const oldest=x.late.slice().sort((a,b)=>a.due.localeCompare(b.due))[0];
+  if(!lateClients.has(key)||oldest.due<lateClients.get(key).due)lateClients.set(key,oldest);}});
+ const in30=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+ let due30Value=0,due30Count=0,next=null;
+ data.forEach(x=>x.rows.forEach(r=>{if(r.status==="pendente"&&r.due&&r.due<=in30){due30Value+=r.payment;due30Count++;}
+  if(r.status!=="paga"&&r.due&&(!next||r.due<next.due))next={...r,client:x.s.client_name||"Sem cliente"};}));
+ const emDia=data.filter(x=>x.late.length===0&&x.done.length<x.rows.length).length;
+ const emAtraso=data.filter(x=>x.late.length>0).length;
+ const quitados=data.filter(x=>x.rows.length&&x.done.length===x.rows.length).length;
+ const totalParcelas=t.received+t.receivable;
+ const pct=v=>totalParcelas>0?(v/totalParcelas*100):0;
+ $("dashEmpty").hidden=simulations.length>0;
+ const stats=[
+  ["ok","Valor pago",money(t.received),pct(t.received).toFixed(1).replace(".",",")+"% do total"],
+  ["gold","Valor a pagar",money(t.receivable),"pendente + atraso"],
+  ["bad","Em atraso",money(t.late),t.lateCount+(t.lateCount===1?" parcela":" parcelas")],
+  ["bad","Clientes em atraso",String(lateClients.size),lateClients.size?[...lateClients.entries()].map(([n,r])=>esc(n)+" desde "+fmtDue(r.due)).join("; "):"nenhum"],
+  ["warn","Vencimentos em 30 dias",money(due30Value),due30Count+(due30Count===1?" parcela":" parcelas")],
+  ["warn","Próximo vencimento",next?money(next.payment):"-",next?fmtDue(next.due)+" · "+esc(next.client):"nenhuma em aberto"],
+  ["","Total financiado",money(t.financed),simulations.length+(simulations.length===1?" financiamento":" financiamentos")],
+  ["","Juros previstos",money(t.interest),""],
+  ["","Financiamentos",`${emDia} em dia`,emAtraso+" em atraso · "+quitados+" quitados"],
+  ["warn","Pendente",money(t.pending),t.pendingCount+(t.pendingCount===1?" parcela":" parcelas")],
+  ["","Clientes",String(new Set(data.map(x=>(x.s.client_name||"").trim().toLowerCase()).filter(Boolean)).size),""],
+  ["","Veículos",String(vehicles.length),"cadastrados"]];
+ $("dashboard").innerHTML=stats.map(([cls,label,value,sub])=>`<div class="stat ${cls}"><small>${label}</small><b>${value}</b>${sub?`<span>${sub}</span>`:""}</div>`).join("");
+ $("dashBar").innerHTML=`<i class="bp" style="width:${pct(t.received)}%"></i><i class="bpe" style="width:${pct(t.pending)}%"></i><i class="ba" style="width:${pct(t.late)}%"></i>`;
+ $("dashLegend").innerHTML=`<span>Pago ${money(t.received)}</span><span>Pendente ${money(t.pending)}</span><span>Em atraso ${money(t.late)}</span><span>Total das parcelas ${money(totalParcelas)}</span>`;
+ $("dashMsg").textContent=!user?"Faça login para ver os valores dos seus financiamentos salvos.":(t.lateCount>0?("Atenção: "+t.lateCount+(t.lateCount===1?" parcela em atraso.":" parcelas em atraso.")):"Nenhuma parcela em atraso.");}
+function renderReport(){const data=reportData(),t=totals(data);
+ $("reportTotals").textContent=`Recebido ${money(t.received)}. A receber ${money(t.receivable)}. Em atraso ${money(t.late)} (${t.lateCount} parcelas). Pendente ${money(t.pending)}. Financiamentos ${data.length}.`;
+ const lateList=data.flatMap(x=>x.late.map(r=>({client:x.s.client_name||"Sem cliente",...r}))).sort((a,b)=>a.due.localeCompare(b.due));
+ const in30=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
+ const upcoming=data.flatMap(x=>x.pending.filter(r=>r.due&&r.due<=in30).map(r=>({client:x.s.client_name||"Sem cliente",...r}))).sort((a,b)=>a.due.localeCompare(b.due));
+ const byClient=new Map();
+ data.forEach(x=>{const k=x.s.client_name||"Sem cliente";const c=byClient.get(k)||{n:0,received:0,receivable:0,late:0};c.n++;c.received+=x.received;c.receivable+=x.receivable;c.late+=x.lateValue;byClient.set(k,c);});
+ $("reportExtra").innerHTML=
+  (lateList.length?`<h3>Parcelas atrasadas</h3>`+lateList.map(r=>`<div class="item"><b>${esc(r.client)}</b> parcela ${r.n} <span class="badge atrasada">${Math.floor((Date.now()-new Date(r.due+"T12:00:00"))/86400000)} dias</span><br><span class="muted">Venceu em ${fmtDue(r.due)} · ${money(r.payment)}</span></div>`).join(""):"")+
+  (upcoming.length?`<h3>Próximos vencimentos em 30 dias</h3>`+upcoming.map(r=>`<div class="item"><b>${esc(r.client)}</b> parcela ${r.n}<br><span class="muted">Vence em ${fmtDue(r.due)} · ${money(r.payment)}</span></div>`).join(""):"")+
+  (byClient.size?`<h3>Resumo por cliente</h3>`+[...byClient.entries()].map(([n,c])=>`<div class="item"><b>${esc(n)}</b><br><span class="muted">${c.n} financiamento(s). Recebido ${money(c.received)}. A receber ${money(c.receivable)}. Em atraso ${money(c.late)}.</span></div>`).join(""):"");
+ $("simulations").innerHTML=(data.length?`<h3>Financiamento por financiamento</h3>`:"")+data.map(x=>`<div class="item"><b>${esc(x.s.client_name||"Sem cliente")}</b> ${esc(vehicleName(x.vehicle))}<br><span class="muted">${x.s.system} ${x.rows.length} parcelas. ${x.done.length} pagas, ${x.pending.length} pendentes, ${x.late.length} atrasadas. Recebido ${money(x.received)}. A receber ${money(x.receivable)}.${x.next?" Próxima parcela "+money(x.next.payment)+" em "+fmtDue(x.next.due)+".":" Quitado."}</span><div class="row"><button class="sec" onclick="openSim('${x.s.id}')">Abrir</button><button class="danger" onclick="deleteSim('${x.s.id}')">Excluir</button></div></div>`).join("")||'<p class="muted">Nenhum financiamento salvo. Salve o primeiro para preencher o relatório.</p>';}
 $("search").addEventListener("input",renderReport);$("filter").addEventListener("change",renderReport);
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
 $("downloadBtn").onclick=()=>{const sim=currentSim(),paid=paidSet(sim.id);
  const lines=["cliente;parcela;vencimento;valor;juros;amortizacao;saldo;situacao",...currentRows.map(r=>[sim.client_name,r.n,r.due,r.payment.toFixed(2),r.interest.toFixed(2),r.amort.toFixed(2),r.balance.toFixed(2),statusOf(r,paid)].join(";"))];
  download("financiamento.csv","\ufeff"+lines.join("\n"));};
-$("downloadReport").onclick=()=>{const lines=["cliente;veiculo;sistema;parcelas;pagas;atrasadas;recebido;a_receber;em_atraso",...reportData().map(x=>[x.s.client_name,vehicleName(x.vehicle),x.s.system,x.rows.length,x.done.length,x.late.length,x.received.toFixed(2),x.receivable.toFixed(2),x.lateValue.toFixed(2)].join(";"))];
+$("downloadReport").onclick=()=>{const lines=["cliente;veiculo;sistema;parcelas;pagas;pendentes;atrasadas;recebido;a_receber;em_atraso;proxima_parcela;proximo_vencimento",...reportData().map(x=>[x.s.client_name,vehicleName(x.vehicle),x.s.system,x.rows.length,x.done.length,x.pending.length,x.late.length,x.received.toFixed(2),x.receivable.toFixed(2),x.lateValue.toFixed(2),x.next?x.next.payment.toFixed(2):"",x.next?x.next.due:""].join(";"))];
  download("relatorio-financiamentos.csv","\ufeff"+lines.join("\n"));};
-$("copyReport").onclick=async()=>{const text=$("reportTotals").textContent+"\n"+reportData().map(x=>`${x.s.client_name||"Sem cliente"}: ${x.done.length} pagas, ${x.late.length} atrasadas, a receber ${money(x.receivable)}`).join("\n");
- await navigator.clipboard.writeText(text);alert("Resumo copiado.");};
-function renderAll(){renderVehicles();renderReport();calculate();}
+$("copyReport").onclick=async()=>{const text="Relatório de financiamentos\n"+$("reportTotals").textContent+"\n"+reportData().map(x=>`${x.s.client_name||"Sem cliente"}: ${x.done.length} pagas, ${x.late.length} atrasadas, a receber ${money(x.receivable)}`).join("\n");
+ await navigator.clipboard.writeText(text);alert("Resumo copiado. Cole no WhatsApp.");};
+function renderAll(){renderDashboard();renderVehicles();renderReport();calculate();}
 init();calculate();
 </script>
 </body>
