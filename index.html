@@ -175,15 +175,30 @@ window.togglePaid=async n=>{if(!user)return alert("Faça login primeiro.");
  const exists=payments.some(p=>p.simulation_id===currentSimId&&p.month_number===n);
  const q=exists?sb.from("installment_payments").delete().eq("simulation_id",currentSimId).eq("month_number",n):sb.from("installment_payments").insert({simulation_id:currentSimId,month_number:n});
  const{error}=await q;if(error)return alert(error.message);await refresh();};
+function sameSim(a,b){const norm=v=>(v||"").toString().trim().toLowerCase();
+ return norm(a.client_name)===norm(b.client_name)&&(a.vehicle_id||null)===(b.vehicle_id||null)
+ &&Math.abs(Number(a.asset_value)-Number(b.asset_value))<0.005
+ &&Math.abs(Number(a.down_payment)-Number(b.down_payment))<0.005
+ &&Math.abs(Number(a.rate_monthly)-Number(b.rate_monthly))<0.0005
+ &&Number(a.months)===Number(b.months)&&a.system===b.system
+ &&(a.first_due||null)===(b.first_due||null)
+ &&Math.abs(Number(a.extra_monthly||0)-Number(b.extra_monthly||0))<0.005;}
 $("saveSim").onclick=async()=>{if(!user)return alert("Faça login primeiro.");
  const sim=currentSim();delete sim.id;
+ const dup=simulations.find(s=>s.id!==currentSimId&&sameSim(sim,s));
+ if(dup)return alert("Este financiamento já está salvo, igualzinho: mesmo cliente, veículo, valor, entrada, taxa, parcelas, sistema e primeira parcela. Não salvei de novo para não duplicar os valores do dashboard. Se quiser alterar, abra o financiamento salvo no relatório e salve por ele.");
  const q=currentSimId?sb.from("simulations").update(sim).eq("id",currentSimId).select().single():sb.from("simulations").insert(sim).select().single();
  const{data,error}=await q;if(error)return alert(error.message);currentSimId=data.id;await refresh();alert("Financiamento salvo.");};
 window.openSim=id=>{const s=simulations.find(x=>x.id===id);if(!s)return;currentSimId=id;
  $("clientName").value=s.client_name;$("vehicleSelect").value=s.vehicle_id||"";$("assetValue").value=s.asset_value;$("downPayment").value=s.down_payment;
  $("rate").value=s.rate_monthly;$("months").value=s.months;$("system").value=s.system;$("firstDue").value=s.first_due||"";$("extra").value=s.extra_monthly;$("lump").value=0;
  calculate();window.scrollTo({top:0,behavior:"smooth"});};
-window.deleteSim=async id=>{if(!confirm("Excluir este financiamento?"))return;const{error}=await sb.from("simulations").delete().eq("id",id);if(error)alert(error.message);if(currentSimId===id)currentSimId=null;await refresh();};
+window.deleteSim=async id=>{const s=simulations.find(x=>x.id===id);
+ if(!confirm("Excluir o financiamento de "+(s?.client_name||"cliente")+"? As parcelas pagas dele também serão apagadas e os valores saem do dashboard."))return;
+ const p=await sb.from("installment_payments").delete().eq("simulation_id",id);
+ if(p.error)return alert(p.error.message);
+ const{error}=await sb.from("simulations").delete().eq("id",id);if(error)return alert(error.message);
+ if(currentSimId===id)currentSimId=null;await refresh();alert("Financiamento excluído.");};
 function simData(s){const built=buildRows(s),paid=paidSet(s.id);
  const rows=built.rows.map(r=>({...r,status:statusOf(r,paid)}));
  const late=rows.filter(r=>r.status==="atrasada"),done=rows.filter(r=>r.status==="paga"),pending=rows.filter(r=>r.status==="pendente");
@@ -234,7 +249,10 @@ function renderDashboard(){const data=simulations.map(simData),t=totals(data);
  $("dashboard").innerHTML=stats.map(([cls,label,value,sub])=>`<div class="stat ${cls}"><small>${label}</small><b>${value}</b>${sub?`<span>${sub}</span>`:""}</div>`).join("");
  $("dashBar").innerHTML=`<i class="bp" style="width:${pct(t.received)}%"></i><i class="bpe" style="width:${pct(t.pending)}%"></i><i class="ba" style="width:${pct(t.late)}%"></i>`;
  $("dashLegend").innerHTML=`<span>Pago ${money(t.received)}</span><span>Pendente ${money(t.pending)}</span><span>Em atraso ${money(t.late)}</span><span>Total das parcelas ${money(totalParcelas)}</span>`;
- $("dashMsg").textContent=!user?"Faça login para ver os valores dos seus financiamentos salvos.":(t.lateCount>0?("Atenção: "+t.lateCount+(t.lateCount===1?" parcela em atraso.":" parcelas em atraso.")):"Nenhuma parcela em atraso.");}
+ const dupCount=simulations.filter((s,i)=>simulations.some((o,j)=>j<i&&sameSim(s,o))).length;
+ $("dashMsg").textContent=!user?"Faça login para ver os valores dos seus financiamentos salvos."
+  :dupCount>0?("Atenção: há "+dupCount+" financiamento(s) duplicado(s) igualzinho(s) salvo(s), e o dashboard soma todos. Para corrigir, vá ao relatório, em Financiamento por financiamento, e exclua o duplicado com o botão Excluir financiamento, mantendo o que tem as parcelas pagas marcadas.")
+  :(t.lateCount>0?("Atenção: "+t.lateCount+(t.lateCount===1?" parcela em atraso.":" parcelas em atraso.")):"Nenhuma parcela em atraso.");}
 function renderReport(){const data=reportData(),t=totals(data);
  $("reportTotals").textContent=`Recebido ${money(t.received)}. A receber ${money(t.receivable)}. Em atraso ${money(t.late)} (${t.lateCount} parcelas). Pendente ${money(t.pending)}. Financiamentos ${data.length}.`;
  const lateList=data.flatMap(x=>x.late.map(r=>({client:x.s.client_name||"Sem cliente",...r}))).sort((a,b)=>a.due.localeCompare(b.due));
@@ -246,7 +264,7 @@ function renderReport(){const data=reportData(),t=totals(data);
   (lateList.length?`<h3>Parcelas atrasadas</h3>`+lateList.map(r=>`<div class="item"><b>${esc(r.client)}</b> parcela ${r.n} <span class="badge atrasada">${Math.floor((Date.now()-new Date(r.due+"T12:00:00"))/86400000)} dias</span><br><span class="muted">Venceu em ${fmtDue(r.due)} · ${money(r.payment)}</span></div>`).join(""):"")+
   (upcoming.length?`<h3>Próximos vencimentos em 30 dias</h3>`+upcoming.map(r=>`<div class="item"><b>${esc(r.client)}</b> parcela ${r.n}<br><span class="muted">Vence em ${fmtDue(r.due)} · ${money(r.payment)}</span></div>`).join(""):"")+
   (byClient.size?`<h3>Resumo por cliente</h3>`+[...byClient.entries()].map(([n,c])=>`<div class="item"><b>${esc(n)}</b><br><span class="muted">${c.n} financiamento(s). Recebido ${money(c.received)}. A receber ${money(c.receivable)}. Em atraso ${money(c.late)}.</span></div>`).join(""):"");
- $("simulations").innerHTML=(data.length?`<h3>Financiamento por financiamento</h3>`:"")+data.map(x=>`<div class="item"><b>${esc(x.s.client_name||"Sem cliente")}</b> ${esc(vehicleName(x.vehicle))}<br><span class="muted">${x.s.system} ${x.rows.length} parcelas. ${x.done.length} pagas, ${x.pending.length} pendentes, ${x.late.length} atrasadas. Recebido ${money(x.received)}. A receber ${money(x.receivable)}.${x.next?" Próxima parcela "+money(x.next.payment)+" em "+fmtDue(x.next.due)+".":" Quitado."}</span><div class="row"><button class="sec" onclick="openSim('${x.s.id}')">Abrir</button><button class="danger" onclick="deleteSim('${x.s.id}')">Excluir</button></div></div>`).join("")||'<p class="muted">Nenhum financiamento salvo. Salve o primeiro para preencher o relatório.</p>';}
+ $("simulations").innerHTML=(data.length?`<h3>Financiamento por financiamento</h3>`:"")+data.map(x=>`<div class="item"><b>${esc(x.s.client_name||"Sem cliente")}</b> ${esc(vehicleName(x.vehicle))}<br><span class="muted">${x.s.system} ${x.rows.length} parcelas. ${x.done.length} pagas, ${x.pending.length} pendentes, ${x.late.length} atrasadas. Recebido ${money(x.received)}. A receber ${money(x.receivable)}.${x.next?" Próxima parcela "+money(x.next.payment)+" em "+fmtDue(x.next.due)+".":" Quitado."}</span><div class="row"><button class="sec" onclick="openSim('${x.s.id}')">Abrir</button><button class="danger" onclick="deleteSim('${x.s.id}')">Excluir financiamento</button></div></div>`).join("")||'<p class="muted">Nenhum financiamento salvo. Salve o primeiro para preencher o relatório.</p>';}
 $("search").addEventListener("input",renderReport);$("filter").addEventListener("change",renderReport);
 function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href);}
 $("downloadBtn").onclick=()=>{const sim=currentSim(),paid=paidSet(sim.id);
