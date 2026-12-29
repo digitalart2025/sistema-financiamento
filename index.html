@@ -57,7 +57,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 <div class="row" style="margin-top:10px"><button id="loginBtn">Entrar</button><span class="muted" id="userMsg"></span></div></section>
 <section class="card" id="connectedBar" hidden><div class="row" style="justify-content:space-between"><span class="muted" id="connectedMsg"></span><button class="sec" id="logoutBtn">Sair</button></div></section>
 
-<section class="card"><div class="head"><h2>Veículos</h2><button id="newVehicleTop">Cadastrar novo veículo</button></div>
+<section class="card" id="vehicleCard"><div class="head"><h2>Veículos</h2><div class="row"><button id="newVehicleTop">Cadastrar novo veículo</button><button class="sec" id="vehicleToggle" aria-expanded="false" aria-controls="vehicleBody">Expandir</button></div></div>
+<p class="muted" id="vehicleHint">Recolhido para não ficar exposto. Clique em Expandir para ver, ou em Cadastrar novo veículo.</p>
+<div id="vehicleBody" hidden>
 <p class="muted" id="vehicleMsg"></p>
 <div id="vehicles" class="vlist"></div>
 <div id="vehicleDetail"></div>
@@ -69,28 +71,31 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 <label>Combustível<input id="vFuel"></label><label>Câmbio<input id="vGearbox"></label>
 <label>Valor<input id="vPrice" type="number" step="0.01"></label><label>Observações<input id="vNotes"></label></div>
 <div class="row" style="margin-top:10px"><button id="saveVehicle">Salvar veículo</button><button class="sec" id="cancelVehicle">Cancelar</button></div></div>
-<div class="row" style="margin-top:10px"><button id="newVehicleBottom">Cadastrar novo veículo</button></div></section>
+<div class="row" style="margin-top:10px"><button id="newVehicleBottom">Cadastrar novo veículo</button><button class="sec" id="vehicleCollapse">Recolher</button></div></div></section>
 
-<section class="card"><h2>Financiamento</h2>
+<section class="card" id="finCard"><div class="head"><h2>Financiamento</h2><div class="row"><button id="newSimTop">Novo financiamento</button><button class="sec" id="finToggle" aria-expanded="false" aria-controls="finBody">Expandir</button></div></div>
+<p class="muted" id="finHint">Recolhido para não ficar exposto. Clique em Expandir para ver, ou em Novo financiamento.</p>
+<div id="finBody" hidden>
 <div class="grid">
 <label>Nome do cliente<input id="clientName"></label>
 <label>Veículo<select id="vehicleSelect"><option value="">Sem veículo</option></select></label>
-<label>Valor do bem<input id="assetValue" type="number" step="0.01" placeholder="Ex.: 56000"></label>
-<label>Entrada<input id="downPayment" type="number" step="0.01" placeholder="0,00"></label>
-<label>Taxa ao mês %<input id="rate" type="number" step="0.01" placeholder="Ex.: 1,49"></label>
-<label>Parcelas<input id="months" type="number" placeholder="Ex.: 48"></label>
+<label>Valor do bem<input id="assetValue" type="number" step="0.01"></label>
+<label>Entrada<input id="downPayment" type="number" step="0.01"></label>
+<label>Taxa ao mês %<input id="rate" type="number" step="0.01"></label>
+<label>Parcelas<input id="months" type="number"></label>
 <label>Sistema<select id="system"><option>PRICE</option><option>SAC</option></select></label>
 <label>Primeira parcela<input id="firstDue" type="date"></label></div>
 <h3>Amortização antecipada</h3>
 <div class="grid">
-<label>Extra mensal<input id="extra" type="number" step="0.01" placeholder="0,00"></label>
-<label>Aporte único<input id="lump" type="number" step="0.01" placeholder="0,00"></label>
-<label>No mês<input id="lumpMonth" type="number" min="1" placeholder="Mês"></label>
+<label>Extra mensal<input id="extra" type="number" step="0.01"></label>
+<label>Aporte único<input id="lump" type="number" step="0.01"></label>
+<label>No mês<input id="lumpMonth" type="number" min="1"></label>
 <label>Objetivo<select id="extraMode"><option value="term">Reduzir prazo</option><option value="payment">Reduzir parcela</option></select></label></div>
 <p class="muted" id="extraMsg"></p>
 <div class="row" style="margin-top:10px"><button id="calcBtn">Calcular</button><button id="saveSim">Salvar financiamento</button><button class="sec" id="newSim">Novo financiamento</button><button class="sec" id="downloadBtn">Baixar planilha</button></div><p class="muted" id="saveMsg">Campos em branco. Preencha cliente, valor, taxa, parcelas e primeira parcela: salva automaticamente ao cadastrar.</p>
 <p>Parcela <span class="big" id="installmentValue"></span></p><p class="muted" id="summary"></p><div id="statusSummary" class="row"></div>
-<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Vencimento</th><th>Parcela</th><th>Juros</th><th>Amortização</th><th>Saldo</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div style="overflow:auto"><table><thead><tr><th>Nº</th><th>Vencimento</th><th>Parcela</th><th>Juros</th><th>Amortização</th><th>Saldo</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="sec" id="finCollapse">Recolher</button></div></div></section>
 
 <section class="card" id="report"><h2>Relatório</h2>
 <div class="grid"><label>Buscar cliente ou veículo<input id="search"></label>
@@ -107,13 +112,20 @@ const money=v=>Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"B
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
 const fmtDue=d=>d?d.split("-").reverse().join("/"):"sem data";
-let sb=null,user=null,vehicles=[],simulations=[],payments=[],currentRows=[],currentSimId=null,editingVehicleId=null,selectedVehicleId=null,vehicleFormOpen=false;
+let sb=null,user=null,wasUser=false,vehicleOpen=false,finOpen=false,vehicles=[],simulations=[],payments=[],currentRows=[],currentSimId=null,editingVehicleId=null,selectedVehicleId=null,vehicleFormOpen=false;
+function setVehicleOpen(open){vehicleOpen=open;$("vehicleBody").hidden=!open;$("vehicleHint").hidden=open;$("vehicleToggle").textContent=open?"Recolher":"Expandir";$("vehicleToggle").setAttribute("aria-expanded",String(open));}
+function setFinOpen(open){finOpen=open;$("finBody").hidden=!open;$("finHint").hidden=open;$("finToggle").textContent=open?"Recolher":"Expandir";$("finToggle").setAttribute("aria-expanded",String(open));}
+function collapseSections(){setVehicleOpen(false);setFinOpen(false);}
+$("vehicleToggle").onclick=()=>setVehicleOpen(!vehicleOpen);
+$("vehicleCollapse").onclick=()=>{setVehicleOpen(false);$("vehicleCard").scrollIntoView({behavior:"smooth"});};
+$("finToggle").onclick=()=>setFinOpen(!finOpen);
+$("finCollapse").onclick=()=>{setFinOpen(false);$("finCard").scrollIntoView({behavior:"smooth"});};
 function init(){const cfg=window.SUPABASE_CONFIG||{};
  if(!cfg.url||!cfg.anonKey){$("setupMsg").textContent="Falta preencher config.js com Project URL e chave anon. Veja o LEIA-ME.md.";return;}
  sb=window.supabase.createClient(cfg.url,cfg.anonKey);
  $("setupMsg").textContent="Supabase configurado. Faça login para carregar seus dados.";
  sb.auth.getSession().then(async({data})=>{user=data.session?.user||null;await refresh();});}
-async function refresh(){$("userMsg").textContent=user?("Conectado: "+user.email):"Não conectado.";
+async function refresh(){if(!!user!==wasUser)collapseSections();wasUser=!!user;$("userMsg").textContent=user?("Conectado: "+user.email):"Não conectado.";
  $("connectedMsg").textContent=user?("Conectado: "+user.email):"";
  $("configCard").hidden=!!user;$("loginCard").hidden=!!user;$("connectedBar").hidden=!user;
  if(!sb||!user){vehicles=[];simulations=[];payments=[];selectedVehicleId=null;editingVehicleId=null;vehicleFormOpen=false;renderAll();return;}
@@ -144,15 +156,15 @@ function renderVehicles(){
   +vehicleField("Combustível",v.fuel)+vehicleField("Câmbio",v.gearbox)
   +vehicleField("Valor",money(v.price))+vehicleField("Observações",v.notes)
   +`</dl><div class="row"><button onclick="selectVehicle('${v.id}')">Usar no financiamento</button><button class="sec" onclick="editVehicle('${v.id}')">Editar</button><button class="danger" onclick="deleteVehicle('${v.id}')">Excluir</button></div></div>`;}
-window.showVehicle=id=>{if(!vehicles.some(v=>v.id===id))return;selectedVehicleId=id;vehicleFormOpen=false;editingVehicleId=null;$("vehicleMsg").textContent="";renderVehicles();};
-window.selectVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;selectedVehicleId=id;vehicleFormOpen=false;$("vehicleSelect").value=id;$("assetValue").value=v.price||"";renderVehicles();calculate();if(typeof scheduleAutoSave==="function")scheduleAutoSave();};
-function clearVehicleForm(){editingVehicleId=null;vehicleFormOpen=true;$("vehicleFormTitle").textContent="Novo veículo";
+window.showVehicle=id=>{if(!vehicles.some(v=>v.id===id))return;setVehicleOpen(true);selectedVehicleId=id;vehicleFormOpen=false;editingVehicleId=null;$("vehicleMsg").textContent="";renderVehicles();};
+window.selectVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;setFinOpen(true);selectedVehicleId=id;vehicleFormOpen=false;$("vehicleSelect").value=id;$("assetValue").value=v.price||"";renderVehicles();calculate();if(typeof scheduleAutoSave==="function")scheduleAutoSave();};
+function clearVehicleForm(){setVehicleOpen(true);editingVehicleId=null;vehicleFormOpen=true;$("vehicleFormTitle").textContent="Novo veículo";
  ["vBrand","vModel","vVersion","vYearMake","vYearModel","vPlate","vColor","vMileage","vFuel","vGearbox","vPrice","vNotes"].forEach(id=>$(id).value="");
  $("vehicleMsg").textContent="Preencha somente o novo veículo e clique em Salvar veículo.";renderVehicles();
  $("vBrand").focus();$("vehicleForm").scrollIntoView({behavior:"smooth",block:"center"});}
 $("newVehicleTop").onclick=clearVehicleForm;$("newVehicleBottom").onclick=clearVehicleForm;
 $("cancelVehicle").onclick=()=>{vehicleFormOpen=false;editingVehicleId=null;$("vehicleMsg").textContent="";renderVehicles();};
-window.editVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;selectedVehicleId=id;editingVehicleId=id;vehicleFormOpen=true;
+window.editVehicle=id=>{const v=vehicles.find(x=>x.id===id);if(!v)return;setVehicleOpen(true);selectedVehicleId=id;editingVehicleId=id;vehicleFormOpen=true;
  $("vehicleFormTitle").textContent="Editar veículo";$("vehicleMsg").textContent="Editando somente este veículo.";
  $("vBrand").value=v.brand||"";$("vModel").value=v.model||"";$("vVersion").value=v.version||"";$("vYearMake").value=v.year_make||"";$("vYearModel").value=v.year_model||"";
  $("vPlate").value=v.plate||"";$("vColor").value=v.color||"";$("vMileage").value=v.mileage||"";$("vFuel").value=v.fuel||"";$("vGearbox").value=v.gearbox||"";$("vPrice").value=v.price||"";$("vNotes").value=v.notes||"";
@@ -223,7 +235,8 @@ async function autoSave(){if(!user||!formComplete())return;
 function scheduleAutoSave(){clearTimeout(autoTimer);autoTimer=setTimeout(autoSave,1500);}
 ["clientName","assetValue","downPayment","rate","months","system","firstDue","extra","lump","lumpMonth","extraMode"].forEach(id=>$(id).addEventListener("input",()=>{calculate();scheduleAutoSave();}));
 $("vehicleSelect").addEventListener("change",()=>{calculate();scheduleAutoSave();});
-$("newSim").onclick=()=>{currentSimId=null;["clientName","assetValue","downPayment","rate","months","firstDue","extra","lump","lumpMonth"].forEach(id=>$(id).value="");$("vehicleSelect").value="";$("system").value="PRICE";$("saveMsg").textContent="Novo financiamento em branco. Preencha os dados reais: salva automaticamente ao cadastrar.";calculate();$("clientName").focus();};
+function newFinancing(){setFinOpen(true);currentSimId=null;["clientName","assetValue","downPayment","rate","months","firstDue","extra","lump","lumpMonth"].forEach(id=>$(id).value="");$("vehicleSelect").value="";$("system").value="PRICE";$("saveMsg").textContent="Novo financiamento em branco. Preencha os dados reais: salva automaticamente ao cadastrar.";calculate();$("clientName").focus();}
+$("newSim").onclick=newFinancing;$("newSimTop").onclick=newFinancing;
 window.togglePaid=async n=>{if(!user)return alert("Faça login primeiro.");
  if(!currentSimId)return alert("Salve o financiamento primeiro, depois marque as parcelas.");
  const exists=payments.some(p=>p.simulation_id===currentSimId&&p.month_number===n);
@@ -244,10 +257,10 @@ $("saveSim").onclick=async()=>{if(!user)return alert("Faça login primeiro.");
  if(dup)return alert("Este financiamento já está salvo, igualzinho: mesmo cliente, veículo, valor, entrada, taxa, parcelas, sistema e primeira parcela. Não salvei de novo para não duplicar os valores do dashboard. Se quiser alterar, abra o financiamento salvo no relatório e salve por ele.");
  const q=currentSimId?sb.from("simulations").update(sim).eq("id",currentSimId).select().single():sb.from("simulations").insert(sim).select().single();
  const{data,error}=await q;if(error)return alert(error.message);currentSimId=data.id;await refresh();alert("Financiamento salvo.");};
-window.openSim=id=>{const s=simulations.find(x=>x.id===id);if(!s)return;currentSimId=id;
+window.openSim=id=>{const s=simulations.find(x=>x.id===id);if(!s)return;setFinOpen(true);currentSimId=id;
  $("clientName").value=s.client_name;$("vehicleSelect").value=s.vehicle_id||"";$("assetValue").value=s.asset_value;$("downPayment").value=s.down_payment;
  $("rate").value=s.rate_monthly;$("months").value=s.months;$("system").value=s.system;$("firstDue").value=s.first_due||"";$("extra").value=s.extra_monthly||"";$("lump").value="";$("lumpMonth").value="";
- calculate();window.scrollTo({top:0,behavior:"smooth"});};
+ calculate();$("finCard").scrollIntoView({behavior:"smooth"});};
 window.deleteSim=async id=>{const s=simulations.find(x=>x.id===id);
  if(!confirm("Excluir o financiamento de "+(s?.client_name||"cliente")+"? As parcelas pagas dele também serão apagadas e os valores saem do dashboard."))return;
  const p=await sb.from("installment_payments").delete().eq("simulation_id",id);
