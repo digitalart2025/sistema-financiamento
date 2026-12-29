@@ -214,12 +214,19 @@ function reportData(){const term=$("search").value.toLowerCase(),filter=$("filte
   if(filter==="paid")return x.rows.length&&x.done.length===x.rows.length;
   if(filter==="ok")return x.late.length===0&&x.done.length<x.rows.length;
   return true;});}
-function totals(data){return{
- received:data.reduce((a,x)=>a+x.received,0),receivable:data.reduce((a,x)=>a+x.receivable,0),
+function totals(data){const received=data.reduce((a,x)=>a+x.received,0);
+ const total=data.reduce((a,x)=>a+x.rows.reduce((b,r)=>b+r.payment,0),0);
+ return{
+ received,total,receivable:Math.max(0,total-received),
+ paidCount:data.reduce((a,x)=>a+x.done.length,0),
  late:data.reduce((a,x)=>a+x.lateValue,0),lateCount:data.reduce((a,x)=>a+x.late.length,0),
  pending:data.reduce((a,x)=>a+x.pendingValue,0),pendingCount:data.reduce((a,x)=>a+x.pending.length,0),
  financed:data.reduce((a,x)=>a+x.built.principal,0),interest:data.reduce((a,x)=>a+x.built.totalInterest,0)};}
-function renderDashboard(){const data=simulations.map(simData),t=totals(data);
+function dedupedSimulations(){const groups=[];
+ simulations.forEach(s=>{const g=groups.find(g=>sameSim(g[0],s));if(g)g.push(s);else groups.push([s]);});
+ const list=groups.map(g=>g.slice().sort((a,b)=>paidSet(b.id).size-paidSet(a.id).size)[0]);
+ return{list,dupCount:simulations.length-list.length};}
+function renderDashboard(){const dedup=dedupedSimulations(),data=dedup.list.map(simData),t=totals(data);
  const lateClients=new Map();
  data.forEach(x=>{if(x.late.length){const key=(x.s.client_name||"Sem cliente").trim();const oldest=x.late.slice().sort((a,b)=>a.due.localeCompare(b.due))[0];
   if(!lateClients.has(key)||oldest.due<lateClients.get(key).due)lateClients.set(key,oldest);}});
@@ -234,13 +241,13 @@ function renderDashboard(){const data=simulations.map(simData),t=totals(data);
  const pct=v=>totalParcelas>0?(v/totalParcelas*100):0;
  $("dashEmpty").hidden=simulations.length>0;
  const stats=[
-  ["ok","Valor pago",money(t.received),pct(t.received).toFixed(1).replace(".",",")+"% do total"],
+  ["ok","Valor pago",money(t.received),t.paidCount+(t.paidCount===1?" parcela paga":" parcelas pagas")+" · "+pct(t.received).toFixed(1).replace(".",",")+"% do total"],
   ["gold","Valor a pagar",money(t.receivable),"pendente + atraso"],
   ["bad","Em atraso",money(t.late),t.lateCount+(t.lateCount===1?" parcela":" parcelas")],
   ["bad","Clientes em atraso",String(lateClients.size),lateClients.size?[...lateClients.entries()].map(([n,r])=>esc(n)+" desde "+fmtDue(r.due)).join("; "):"nenhum"],
   ["warn","Vencimentos em 30 dias",money(due30Value),due30Count+(due30Count===1?" parcela":" parcelas")],
   ["warn","Próximo vencimento",next?money(next.payment):"-",next?fmtDue(next.due)+" · "+esc(next.client):"nenhuma em aberto"],
-  ["","Total financiado",money(t.financed),simulations.length+(simulations.length===1?" financiamento":" financiamentos")],
+  ["","Total financiado",money(t.financed),data.length+(data.length===1?" financiamento":" financiamentos")+(dedup.dupCount>0?" · duplicado ignorado":"")],
   ["","Juros previstos",money(t.interest),""],
   ["","Financiamentos",`${emDia} em dia`,emAtraso+" em atraso · "+quitados+" quitados"],
   ["warn","Pendente",money(t.pending),t.pendingCount+(t.pendingCount===1?" parcela":" parcelas")],
@@ -249,9 +256,9 @@ function renderDashboard(){const data=simulations.map(simData),t=totals(data);
  $("dashboard").innerHTML=stats.map(([cls,label,value,sub])=>`<div class="stat ${cls}"><small>${label}</small><b>${value}</b>${sub?`<span>${sub}</span>`:""}</div>`).join("");
  $("dashBar").innerHTML=`<i class="bp" style="width:${pct(t.received)}%"></i><i class="bpe" style="width:${pct(t.pending)}%"></i><i class="ba" style="width:${pct(t.late)}%"></i>`;
  $("dashLegend").innerHTML=`<span>Pago ${money(t.received)}</span><span>Pendente ${money(t.pending)}</span><span>Em atraso ${money(t.late)}</span><span>Total das parcelas ${money(totalParcelas)}</span>`;
- const dupCount=simulations.filter((s,i)=>simulations.some((o,j)=>j<i&&sameSim(s,o))).length;
+ const dupCount=dedup.dupCount;
  $("dashMsg").textContent=!user?"Faça login para ver os valores dos seus financiamentos salvos."
-  :dupCount>0?("Atenção: há "+dupCount+" financiamento(s) duplicado(s) igualzinho(s) salvo(s), e o dashboard soma todos. Para corrigir, vá ao relatório, em Financiamento por financiamento, e exclua o duplicado com o botão Excluir financiamento, mantendo o que tem as parcelas pagas marcadas.")
+  :dupCount>0?("Atenção: há "+dupCount+" financiamento(s) duplicado(s) igualzinho(s) salvo(s). O dashboard está contando só um deles, o que tem mais parcelas pagas, somando apenas o valor das parcelas pagas. Para limpar, vá ao relatório, em Financiamento por financiamento, e exclua o duplicado com o botão Excluir financiamento.")
   :(t.lateCount>0?("Atenção: "+t.lateCount+(t.lateCount===1?" parcela em atraso.":" parcelas em atraso.")):"Nenhuma parcela em atraso.");}
 function renderReport(){const data=reportData(),t=totals(data);
  $("reportTotals").textContent=`Recebido ${money(t.received)}. A receber ${money(t.receivable)}. Em atraso ${money(t.late)} (${t.lateCount} parcelas). Pendente ${money(t.pending)}. Financiamentos ${data.length}.`;
