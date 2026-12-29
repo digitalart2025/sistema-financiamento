@@ -44,10 +44,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px;borde
 <div class="bar" id="dashBar"></div><div class="legend" id="dashLegend"></div>
 <p class="muted" id="dashMsg"></p></section>
 
-<section class="card"><h2>Configuração</h2><p class="muted" id="setupMsg">Confira o arquivo config.js com a Project URL e a chave anon do Supabase.</p></section>
-<section class="card"><h2>Entrar</h2>
+<section class="card" id="configCard"><h2>Configuração</h2><p class="muted" id="setupMsg">Confira o arquivo config.js com a Project URL e a chave anon do Supabase.</p></section>
+<section class="card" id="loginCard"><h2>Entrar</h2>
 <div class="grid"><label>E-mail<input id="email" type="email" autocomplete="email"></label><label>Senha<input id="password" type="password" autocomplete="current-password"></label></div>
-<div class="row" style="margin-top:10px"><button id="loginBtn">Entrar</button><button class="sec" id="logoutBtn">Sair</button><span class="muted" id="userMsg"></span></div></section>
+<div class="row" style="margin-top:10px"><button id="loginBtn">Entrar</button><span class="muted" id="userMsg"></span></div></section>
+<section class="card" id="connectedBar" hidden><div class="row" style="justify-content:space-between"><span class="muted" id="connectedMsg"></span><button class="sec" id="logoutBtn">Sair</button></div></section>
 
 <section class="card"><div class="head"><h2>Cadastro do veículo</h2><button id="newVehicleTop">Cadastrar novo veículo</button></div>
 <div class="grid">
@@ -103,6 +104,8 @@ function init(){const cfg=window.SUPABASE_CONFIG||{};
  $("setupMsg").textContent="Supabase configurado. Faça login para carregar seus dados.";
  sb.auth.getSession().then(async({data})=>{user=data.session?.user||null;await refresh();});}
 async function refresh(){$("userMsg").textContent=user?("Conectado: "+user.email):"Não conectado.";
+ $("connectedMsg").textContent=user?("Conectado: "+user.email):"";
+ $("configCard").hidden=!!user;$("loginCard").hidden=!!user;$("connectedBar").hidden=!user;
  if(!sb||!user){vehicles=[];simulations=[];payments=[];renderAll();return;}
  const[v,s,p]=await Promise.all([sb.from("vehicles").select("*").order("created_at",{ascending:false}),sb.from("simulations").select("*").order("created_at",{ascending:false}),sb.from("installment_payments").select("*")]);
  if(v.error||s.error||p.error){alert((v.error||s.error||p.error).message);return;}
